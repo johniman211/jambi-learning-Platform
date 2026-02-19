@@ -1,0 +1,187 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── Users ──────────────────────────────────────────────
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  emailOrPhone String   @unique @map("email_or_phone")
+  passwordHash String   @map("password_hash")
+  role         Role     @default(student)
+  createdAt    DateTime @default(now()) @map("created_at")
+  avatarUrl    String?  @map("avatar_url")
+  bio          String   @default("")
+
+  courses      Course[]
+  progress     Progress[]
+  quizAttempts QuizAttempt[]
+  certificates Certificate[]
+  comments     Comment[]
+
+  @@map("users")
+}
+
+enum Role {
+  student
+  teacher
+  super_admin
+}
+
+// ── Courses ────────────────────────────────────────────
+model Course {
+  id           String           @id @default(uuid())
+  title        String
+  description  String           @default("")
+  visibility   CourseVisibility @default(public_)
+  published    Boolean          @default(false)
+  createdBy    String           @map("created_by")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  durationSec  Int?             @map("duration_sec")
+  video360Path String?          @map("video_360_path")
+  audioPath    String?          @map("audio_path")
+  pdfPath      String?          @map("pdf_path")
+
+  category     String           @default("")
+
+  creator       User            @relation(fields: [createdBy], references: [id])
+  lessons       Lesson[]
+  announcements Announcement[]
+  certificates  Certificate[]
+
+  @@map("courses")
+}
+
+enum CourseVisibility {
+  public_  @map("public")
+  private_ @map("private")
+}
+
+// ── Lessons ────────────────────────────────────────────
+model Lesson {
+  id          String   @id @default(uuid())
+  courseId     String   @map("course_id")
+  title       String
+  description String   @default("")
+  durationSec Int?     @map("duration_sec")
+  video360Path String? @map("video_360_path")
+  audioPath   String?  @map("audio_path")
+  pdfPath     String?  @map("pdf_path")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  course   Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress Progress[]
+  quizzes  Quiz[]
+  comments Comment[]
+
+  @@map("lessons")
+}
+
+// ── Progress ───────────────────────────────────────────
+model Progress {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  lessonId    String   @map("lesson_id")
+  positionSec Int      @default(0) @map("position_sec")
+  completed   Boolean  @default(false)
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@map("progress")
+}
+
+// ── Quizzes ────────────────────────────────────────────
+model Quiz {
+  id        String   @id @default(uuid())
+  lessonId  String   @map("lesson_id")
+  title     String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  lesson    Lesson     @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  questions Question[]
+  attempts  QuizAttempt[]
+
+  @@map("quizzes")
+}
+
+model Question {
+  id         String @id @default(uuid())
+  quizId     String @map("quiz_id")
+  text       String
+  optionA    String @map("option_a")
+  optionB    String @map("option_b")
+  optionC    String @default("") @map("option_c")
+  optionD    String @default("") @map("option_d")
+  correctOpt String @map("correct_opt") // "A","B","C","D"
+  sortOrder  Int    @default(0) @map("sort_order")
+
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@map("questions")
+}
+
+model QuizAttempt {
+  id        String   @id @default(uuid())
+  quizId    String   @map("quiz_id")
+  userId    String   @map("user_id")
+  score     Int      @default(0)
+  total     Int      @default(0)
+  answers   String   @default("{}") // JSON map of questionId -> selectedOpt
+  createdAt DateTime @default(now()) @map("created_at")
+
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("quiz_attempts")
+}
+
+// ── Announcements ─────────────────────────────────────
+model Announcement {
+  id        String   @id @default(uuid())
+  courseId  String   @map("course_id")
+  title     String
+  body      String   @default("")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@map("announcements")
+}
+
+// ── Certificates ──────────────────────────────────────
+model Certificate {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  courseId  String   @map("course_id")
+  issuedAt  DateTime @default(now()) @map("issued_at")
+  pdfPath   String?  @map("pdf_path")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@map("certificates")
+}
+
+// ── Comments (Discussions) ────────────────────────────
+model Comment {
+  id        String   @id @default(uuid())
+  lessonId  String   @map("lesson_id")
+  userId    String   @map("user_id")
+  content   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("comments")
+}

@@ -1,0 +1,31 @@
+{
+  "name": "jambi-learning-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Jambi Learning Platform — mobile-first, offline-first PWA e-learning for South Sudan",
+  "scripts": {
+    "dev": "pnpm --parallel -r run dev",
+    "dev:web": "pnpm --filter @jlp/web dev",
+    "dev:api": "pnpm --filter @jlp/api dev",
+    "build": "pnpm -r run build",
+    "build:web": "pnpm --filter @jlp/web build",
+    "build:api": "pnpm --filter @jlp/api build",
+    "db:generate": "pnpm --filter @jlp/api prisma:generate",
+    "db:migrate": "pnpm --filter @jlp/api prisma:migrate",
+    "db:push": "pnpm --filter @jlp/api prisma:push",
+    "lint": "pnpm -r run lint"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@nestjs/core",
+      "@prisma/client",
+      "@prisma/engines",
+      "prisma",
+      "argon2"
+    ]
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  }
+}
